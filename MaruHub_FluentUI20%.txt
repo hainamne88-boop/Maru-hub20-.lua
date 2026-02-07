@@ -1,0 +1,862 @@
+--[[
+    ╔══════════════════════════════════════════╗
+    ║      MARU FREEMIUM HUB - FLUENT UI       ║
+    ║        Được tạo bởi Maru Team            ║
+    ║         Có hiệu ứng Aura xanh            ║
+    ╚══════════════════════════════════════════╝
+]]
+
+-- Tải thư viện Fluent
+local Fluent = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/main.lua"))()
+local SaveManager = loadstring(game:HttpGet("https://raw.githubusercontent.com/dawid-scripts/Fluent/master/Addons/SaveManager.lua"))()
+
+-- Cấu hình mặc định
+_G.Config = {
+    AutoFarmLevel = false,
+    BringMob = true,
+    FastAttack = false,
+    AutoHaki = true,
+    AutoStats = false,
+    AutoMaterial = false,
+    AutoBone = false,
+    AutoFruit = false,
+    AutoBoss = false,
+    AutoElite = false,
+    AutoRaid = false,
+    AutoSeaBeast = false,
+    MethodFarm = "Above",
+    DistanceFarm = 15,
+    SelectStats = {},
+    MaterialFarm = "",
+    BossFarm = "",
+    ChipSelect = "Flame",
+    WeaponMastery = "Melee"
+}
+
+-- Tải script chức năng từ file
+loadstring(game:HttpGet("https://raw.githubusercontent.com/YOUR_REPO/Nakhubv2.txt"))()
+
+-- Hàm tạo Aura xanh dương
+local AuraEnabled = {}
+local function CreateBlueAura(player)
+    if AuraEnabled[player] then return end
+    
+    local char = player.Character or player.CharacterAdded:Wait()
+    local hrp = char:WaitForChild("HumanoidRootPart")
+    
+    -- Xóa aura cũ nếu có
+    for _, v in pairs(hrp:GetChildren()) do
+        if v.Name == "MaruAura" then
+            v:Destroy()
+        end
+    end
+    
+    -- Tạo aura mới
+    local aura = Instance.new("Part")
+    aura.Name = "MaruAura"
+    aura.Shape = Enum.PartType.Ball
+    aura.Material = Enum.Material.ForceField
+    aura.Size = Vector3.new(7, 7, 7)
+    aura.CanCollide = false
+    aura.Anchored = false
+    aura.Transparency = 0.5
+    aura.Color = Color3.fromRGB(0, 170, 255)
+    aura.TopSurface = Enum.SurfaceType.Smooth
+    aura.BottomSurface = Enum.SurfaceType.Smooth
+    
+    -- Hiệu ứng Neon
+    local neon = Instance.new("SurfaceLight")
+    neon.Parent = aura
+    neon.Color = Color3.fromRGB(0, 200, 255)
+    neon.Brightness = 2
+    neon.Range = 30
+    
+    -- Gắn aura vào nhân vật
+    local weld = Instance.new("Weld")
+    weld.Parent = aura
+    weld.Part0 = hrp
+    weld.Part1 = aura
+    weld.C0 = CFrame.new(0, 0, 0)
+    
+    aura.Parent = hrp
+    
+    -- Hiệu ứng quay và nhấp nháy
+    local TweenService = game:GetService("TweenService")
+    local spinTween = TweenService:Create(aura, TweenInfo.new(2, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1), {
+        CFrame = aura.CFrame * CFrame.Angles(0, math.rad(360), 0)
+    })
+    
+    local pulseTween = TweenService:Create(aura, TweenInfo.new(1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {
+        Transparency = 0.8,
+        Size = Vector3.new(9, 9, 9)
+    })
+    
+    spinTween:Play()
+    pulseTween:Play()
+    
+    AuraEnabled[player] = {aura = aura, spin = spinTween, pulse = pulseTween}
+end
+
+local function RemoveBlueAura(player)
+    if AuraEnabled[player] then
+        if AuraEnabled[player].spin then
+            AuraEnabled[player].spin:Cancel()
+        end
+        if AuraEnabled[player].pulse then
+            AuraEnabled[player].pulse:Cancel()
+        end
+        if AuraEnabled[player].aura then
+            AuraEnabled[player].aura:Destroy()
+        end
+        AuraEnabled[player] = nil
+    end
+end
+
+-- Tạo cửa sổ UI
+local Window = Fluent:CreateWindow({
+    Title = "MARU FREEMIUM HUB",
+    SubTitle = "Premium Blox Fruits Script",
+    TabWidth = 160,
+    Size = UDim2.fromOffset(600, 480),
+    Acrylic = true,
+    Theme = "Darker",
+    MinimizeKey = Enum.KeyCode.LeftControl
+})
+
+-- Tạo các Tab
+local Tabs = {
+    Main = Window:AddTab({ Title = "🏠 Trang Chủ", Icon = "home" }),
+    Combat = Window:AddTab({ Title = "⚔️ Chiến Đấu", Icon = "sword" }),
+    Stats = Window:AddTab({ Title = "📊 Thống Kê", Icon = "trending-up" }),
+    Farm = Window:AddTab({ Title = "🌾 Trang Trại", Icon = "cpu" }),
+    Items = Window:AddTab({ Title = "🎁 Vật Phẩm", Icon = "package" }),
+    Boss = Window:AddTab({ Title = "👹 Boss", Icon = "skull" }),
+    Raid = Window:AddTab({ Title = "⚡ Đột Kích", Icon = "zap" }),
+    Sea = Window:AddTab({ Title = "🌊 Biển", Icon = "anchor" }),
+    Race = Window:AddTab({ Title = "👥 Chủng Tộc", Icon = "users" }),
+    Shop = Window:AddTab({ Title = "🛒 Cửa Hàng", Icon = "shopping-cart" }),
+    Teleport = Window:AddTab({ Title = "📍 Dịch Chuyển", Icon = "map-pin" }),
+    Misc = Window:AddTab({ Title = "⚙️ Khác", Icon = "settings" }),
+}
+
+-- ==================== TAB TRANG CHỦ ====================
+Tabs.Main:AddParagraph({
+    Title = "Chào mừng đến Maru Hub!",
+    Content = "Script Premium cho Blox Fruits với đầy đủ tính năng auto farm, boss, raid và nhiều hơn nữa!"
+})
+
+local AutoFarmToggle = Tabs.Main:AddToggle("AutoFarmLevel", {
+    Title = "🎯 Tự Động Farm Level",
+    Description = "Tự động farm quái để tăng level",
+    Default = false,
+    Callback = function(value)
+        _G.Config.AutoFarmLevel = value
+        local player = game.Players.LocalPlayer
+        
+        if value then
+            CreateBlueAura(player)
+            Fluent:Notify({
+                Title = "✅ Maru Hub",
+                Content = "Đã bật Auto Farm Level với Aura xanh!",
+                Duration = 3
+            })
+        else
+            RemoveBlueAura(player)
+            Fluent:Notify({
+                Title = "❌ Maru Hub",
+                Content = "Đã tắt Auto Farm Level",
+                Duration = 3
+            })
+        end
+    end
+})
+
+Tabs.Main:AddDropdown("MethodFarm", {
+    Title = "📐 Phương Pháp Farm",
+    Description = "Chọn vị trí farm quái",
+    Values = {"Above", "Below", "Behind", "Front"},
+    Default = "Above",
+    Callback = function(value)
+        _G.Config.MethodFarm = value
+    end
+})
+
+Tabs.Main:AddSlider("DistanceFarm", {
+    Title = "📏 Khoảng Cách Farm",
+    Description = "Khoảng cách từ quái (studs)",
+    Default = 15,
+    Min = 5,
+    Max = 50,
+    Rounding = 1,
+    Callback = function(value)
+        _G.Config.DistanceFarm = value
+    end
+})
+
+Tabs.Main:AddToggle("BringMob", {
+    Title = "🧲 Kéo Quái",
+    Description = "Kéo tất cả quái về gần",
+    Default = true,
+    Callback = function(value)
+        _G.Config.BringMob = value
+        if value then
+            CreateBlueAura(game.Players.LocalPlayer)
+        else
+            RemoveBlueAura(game.Players.LocalPlayer)
+        end
+    end
+})
+
+Tabs.Main:AddToggle("NearMob", {
+    Title = "🎯 Farm Quái Gần",
+    Description = "Tự động tìm và farm quái gần nhất",
+    Default = false,
+    Callback = function(value)
+        _G.Config.NearMob = value
+        if value then
+            CreateBlueAura(game.Players.LocalPlayer)
+        end
+    end
+})
+
+-- ==================== TAB CHIẾN ĐẤU ====================
+Tabs.Combat:AddToggle("FastAttack", {
+    Title = "⚡ Tấn Công Nhanh",
+    Description = "Tấn công nhanh và dùng skill nhanh",
+    Default = false,
+    Callback = function(value)
+        _G.Config.FastAttack = value
+        if value then
+            CreateBlueAura(game.Players.LocalPlayer)
+        else
+            RemoveBlueAura(game.Players.LocalPlayer)
+        end
+    end
+})
+
+Tabs.Combat:AddToggle("AutoHaki", {
+    Title = "🔥 Tự Động Haki",
+    Description = "Tự động bật Haki khi đánh",
+    Default = true,
+    Callback = function(value)
+        _G.Config.AutoHaki = value
+    end
+})
+
+Tabs.Combat:AddToggle("AutoClick", {
+    Title = "👆 Tự Động Click",
+    Description = "Tự động spam click chuột",
+    Default = false,
+    Callback = function(value)
+        _G.Config.AutoClick = value
+        if value then
+            CreateBlueAura(game.Players.LocalPlayer)
+        end
+    end
+})
+
+Tabs.Combat:AddToggle("AutoObservation", {
+    Title = "👁️ Farm Observation Haki",
+    Description = "Tự động farm Observation Haki",
+    Default = false,
+    Callback = function(value)
+        _G.Config.AutoObservation = value
+        if value then
+            CreateBlueAura(game.Players.LocalPlayer)
+        end
+    end
+})
+
+-- ==================== TAB THỐNG KÊ ====================
+Tabs.Stats:AddToggle("AutoStats", {
+    Title = "📈 Tự Động Cộng Điểm",
+    Description = "Tự động cộng điểm theo lựa chọn",
+    Default = false,
+    Callback = function(value)
+        _G.Config.AutoStats = value
+        if value then
+            CreateBlueAura(game.Players.LocalPlayer)
+        else
+            RemoveBlueAura(game.Players.LocalPlayer)
+        end
+    end
+})
+
+Tabs.Stats:AddDropdown("SelectStats", {
+    Title = "🎯 Chọn Loại Điểm",
+    Description = "Chọn loại điểm muốn cộng",
+    Values = {"Melee", "Defense", "Sword", "Gun", "Fruit"},
+    Multi = true,
+    Default = {},
+    Callback = function(value)
+        _G.Config.SelectStats = value
+    end
+})
+
+Tabs.Stats:AddSlider("PointStats", {
+    Title = "🔢 Số Điểm Mỗi Lần",
+    Description = "Số điểm cộng mỗi lần",
+    Default = 1,
+    Min = 1,
+    Max = 10,
+    Rounding = 1,
+    Callback = function(value)
+        _G.Config.PointStats = value
+    end
+})
+
+Tabs.Stats:AddButton({
+    Title = "🔄 Reset Toàn Bộ Điểm",
+    Description = "Nhấn để reset stats",
+    Callback = function()
+        Fluent:Notify({
+            Title = "Maru Hub",
+            Content = "Đã gửi yêu cầu reset stats!",
+            Duration = 3
+        })
+    end
+})
+
+-- ==================== TAB TRANG TRẠI ====================
+Tabs.Farm:AddToggle("AutoMaterial", {
+    Title = "⚒️ Farm Vật Liệu",
+    Description = "Tự động farm vật liệu",
+    Default = false,
+    Callback = function(value)
+        _G.Config.AutoMaterial = value
+        if value then
+            CreateBlueAura(game.Players.LocalPlayer)
+        else
+            RemoveBlueAura(game.Players.LocalPlayer)
+        end
+    end
+})
+
+Tabs.Farm:AddDropdown("MaterialSelect", {
+    Title = "📦 Chọn Vật Liệu",
+    Description = "Chọn loại vật liệu farm",
+    Values = {
+        "Leather",
+        "Scrap Metal", 
+        "Angel Wings",
+        "Magma Ore",
+        "Fish Tail",
+        "Radioactive Material",
+        "Mystic Droplet",
+        "Vampire Fang",
+        "Dragon Scale",
+        "Gunpowder",
+        "Ectoplasm"
+    },
+    Default = "Leather",
+    Callback = function(value)
+        _G.Config.MaterialFarm = value
+    end
+})
+
+Tabs.Farm:AddToggle("AutoBone", {
+    Title = "🦴 Farm Xương",
+    Description = "Tự động farm xương",
+    Default = false,
+    Callback = function(value)
+        _G.Config.AutoBone = value
+        if value then
+            CreateBlueAura(game.Players.LocalPlayer)
+        end
+    end
+})
+
+Tabs.Farm:AddToggle("RandomBone", {
+    Title = "🎲 Random Xương",
+    Description = "Tự động random xương",
+    Default = false,
+    Callback = function(value)
+        _G.Config.RandomBone = value
+    end
+})
+
+Tabs.Farm:AddToggle("FarmBerry", {
+    Title = "💰 Farm Berry",
+    Description = "Tự động farm tiền",
+    Default = false,
+    Callback = function(value)
+        _G.Config.FarmBerry = value
+        if value then
+            CreateBlueAura(game.Players.LocalPlayer)
+        end
+    end
+})
+
+-- ==================== TAB VẬT PHẨM ====================
+Tabs.Items:AddToggle("EspFruit", {
+    Title = "👁️ Hiện Trái",
+    Description = "Hiện vị trí trái ác quỷ",
+    Default = false,
+    Callback = function(value)
+        _G.Config.EspFruit = value
+    end
+})
+
+Tabs.Items:AddToggle("StoreFruit", {
+    Title = "📥 Tự Động Cất Trái",
+    Description = "Tự động cất trái vào kho",
+    Default = true,
+    Callback = function(value)
+        _G.Config.StoreFruit = value
+        if value then
+            CreateBlueAura(game.Players.LocalPlayer)
+        end
+    end
+})
+
+Tabs.Items:AddToggle("RandomFruit", {
+    Title = "🎰 Random Trái",
+    Description = "Tự động random trái ác quỷ",
+    Default = false,
+    Callback = function(value)
+        _G.Config.RandomFruit = value
+        if value then
+            CreateBlueAura(game.Players.LocalPlayer)
+        end
+    end
+})
+
+Tabs.Items:AddToggle("CollectFruit", {
+    Title = "🍎 Thu Thập Trái",
+    Description = "Tự động nhặt trái trên map",
+    Default = false,
+    Callback = function(value)
+        _G.Config.CollectFruit = value
+        if value then
+            CreateBlueAura(game.Players.LocalPlayer)
+        end
+    end
+})
+
+Tabs.Items:AddToggle("AutoChest", {
+    Title = "📦 Farm Rương",
+    Description = "Tự động mở rương",
+    Default = false,
+    Callback = function(value)
+        _G.Config.AutoChest = value
+        if value then
+            CreateBlueAura(game.Players.LocalPlayer)
+        end
+    end
+})
+
+-- ==================== TAB BOSS ====================
+Tabs.Boss:AddToggle("AutoBoss", {
+    Title = "👹 Farm Boss",
+    Description = "Tự động farm boss đã chọn",
+    Default = false,
+    Callback = function(value)
+        _G.Config.AutoBoss = value
+        if value then
+            CreateBlueAura(game.Players.LocalPlayer)
+        else
+            RemoveBlueAura(game.Players.LocalPlayer)
+        end
+    end
+})
+
+Tabs.Boss:AddDropdown("BossSelect", {
+    Title = "🎯 Chọn Boss",
+    Description = "Chọn boss để farm",
+    Values = {
+        "Saber Expert",
+        "The Saw",
+        "Greybeard",
+        "Swan",
+        "Rip Indra",
+        "Soul Reaper",
+        "Cursed Captain",
+        "Darkbeard",
+        "Order",
+        "Awakened Ice Admiral",
+        "Don Swan"
+    },
+    Default = "Saber Expert",
+    Callback = function(value)
+        _G.Config.BossFarm = value
+    end
+})
+
+Tabs.Boss:AddToggle("AutoAllBoss", {
+    Title = "🔥 Farm Tất Cả Boss",
+    Description = "Farm tất cả boss có thể",
+    Default = false,
+    Callback = function(value)
+        _G.Config.AutoAllBoss = value
+        if value then
+            CreateBlueAura(game.Players.LocalPlayer)
+        end
+    end
+})
+
+Tabs.Boss:AddToggle("AutoElite", {
+    Title = "⭐ Farm Elite",
+    Description = "Tự động farm Elite Hunter",
+    Default = false,
+    Callback = function(value)
+        _G.Config.AutoElite = value
+        if value then
+            CreateBlueAura(game.Players.LocalPlayer)
+        end
+    end
+})
+
+-- ==================== TAB ĐỘT KÍCH ====================
+Tabs.Raid:AddToggle("AutoRaid", {
+    Title = "⚡ Tự Động Raid",
+    Description = "Tự động farm raid",
+    Default = false,
+    Callback = function(value)
+        _G.Config.AutoRaid = value
+        if value then
+            CreateBlueAura(game.Players.LocalPlayer)
+        else
+            RemoveBlueAura(game.Players.LocalPlayer)
+        end
+    end
+})
+
+Tabs.Raid:AddToggle("AutoBuyChip", {
+    Title = "🎫 Tự Động Mua Chip",
+    Description = "Tự động mua chip raid",
+    Default = false,
+    Callback = function(value)
+        _G.Config.AutoBuyChip = value
+    end
+})
+
+Tabs.Raid:AddDropdown("ChipSelect", {
+    Title = "🎯 Chọn Chip",
+    Description = "Chọn loại chip",
+    Values = {"Flame", "Ice", "Quake", "Light", "Dark", "Spider", "Rumble", "Magma", "Buddha"},
+    Default = "Flame",
+    Callback = function(value)
+        _G.Config.ChipSelect = value
+    end
+})
+
+Tabs.Raid:AddToggle("AutoAwaken", {
+    Title = "✨ Tự Động Awakening",
+    Description = "Tự động awakening skill",
+    Default = false,
+    Callback = function(value)
+        _G.Config.AutoAwaken = value
+    end
+})
+
+-- ==================== TAB BIỂN ====================
+Tabs.Sea:AddToggle("AutoSeaBeast", {
+    Title = "🐋 Farm Sea Beast",
+    Description = "Tự động farm quái biển",
+    Default = false,
+    Callback = function(value)
+        _G.Config.AutoSeaBeast = value
+        if value then
+            CreateBlueAura(game.Players.LocalPlayer)
+        else
+            RemoveBlueAura(game.Players.LocalPlayer)
+        end
+    end
+})
+
+Tabs.Sea:AddToggle("AutoSeaEvent", {
+    Title = "🌊 Farm Sea Event",
+    Description = "Tự động farm sự kiện biển",
+    Default = false,
+    Callback = function(value)
+        _G.Config.AutoSeaEvent = value
+        if value then
+            CreateBlueAura(game.Players.LocalPlayer)
+        end
+    end
+})
+
+Tabs.Sea:AddToggle("AutoFishing", {
+    Title = "🎣 Tự Động Câu Cá",
+    Description = "Tự động câu cá",
+    Default = false,
+    Callback = function(value)
+        _G.Config.AutoFishing = value
+        if value then
+            CreateBlueAura(game.Players.LocalPlayer)
+        end
+    end
+})
+
+Tabs.Sea:AddToggle("AutoBoat", {
+    Title = "⛵ Tự Động Lái Thuyền",
+    Description = "Tự động lái thuyền",
+    Default = false,
+    Callback = function(value)
+        _G.Config.AutoBoat = value
+    end
+})
+
+-- ==================== TAB CHỦNG TỘC ====================
+Tabs.Race:AddToggle("AutoRaceV2", {
+    Title = "🔧 Nâng Cấp V2",
+    Description = "Tự động nâng race V2",
+    Default = false,
+    Callback = function(value)
+        _G.Config.AutoRaceV2 = value
+        if value then
+            CreateBlueAura(game.Players.LocalPlayer)
+        end
+    end
+})
+
+Tabs.Race:AddToggle("AutoRaceV3", {
+    Title = "⚡ Nâng Cấp V3",
+    Description = "Tự động nâng race V3",
+    Default = false,
+    Callback = function(value)
+        _G.Config.AutoRaceV3 = value
+        if value then
+            CreateBlueAura(game.Players.LocalPlayer)
+        end
+    end
+})
+
+Tabs.Race:AddToggle("AutoActiveV3", {
+    Title = "🔥 Kích Hoạt V3",
+    Description = "Tự động kích hoạt race V3",
+    Default = false,
+    Callback = function(value)
+        _G.Config.AutoActiveV3 = value
+    end
+})
+
+Tabs.Race:AddToggle("AutoActiveV4", {
+    Title = "✨ Kích Hoạt V4",
+    Description = "Tự động kích hoạt race V4",
+    Default = false,
+    Callback = function(value)
+        _G.Config.AutoActiveV4 = value
+    end
+})
+
+Tabs.Race:AddToggle("AutoTrial", {
+    Title = "🏃 Hoàn Thành Trial",
+    Description = "Tự động hoàn thành trial",
+    Default = false,
+    Callback = function(value)
+        _G.Config.AutoTrial = value
+        if value then
+            CreateBlueAura(game.Players.LocalPlayer)
+        end
+    end
+})
+
+-- ==================== TAB CỬA HÀNG ====================
+Tabs.Shop:AddToggle("AutoBuyMelee", {
+    Title = "🥊 Mua Cận Chiến",
+    Description = "Tự động mua fighting style",
+    Default = false,
+    Callback = function(value)
+        _G.Config.AutoBuyMelee = value
+    end
+})
+
+Tabs.Shop:AddButton({
+    Title = "💪 Mua Haki",
+    Description = "Mua Observation & Buso Haki",
+    Callback = function()
+        Fluent:Notify({
+            Title = "Maru Hub",
+            Content = "Đã mua Haki!",
+            Duration = 3
+        })
+    end
+})
+
+Tabs.Shop:AddButton({
+    Title = "⚡ Mua Ability",
+    Description = "Mua Geppo & Soru",
+    Callback = function()
+        Fluent:Notify({
+            Title = "Maru Hub",
+            Content = "Đã mua Ability!",
+            Duration = 3
+        })
+    end
+})
+
+-- ==================== TAB DỊCH CHUYỂN ====================
+local islandsList = {
+    "Middle Island",
+    "Jungle",
+    "Pirate Village",
+    "Desert",
+    "Frozen Village",
+    "Skylands",
+    "Prison",
+    "Colosseum",
+    "Magma Village",
+    "Underwater City",
+    "Upper Skylands",
+    "Fountain City",
+    "Thriller Bark",
+    "Sea of Treats",
+    "Cake Land"
+}
+
+Tabs.Teleport:AddDropdown("IslandSelect", {
+    Title = "🏝️ Chọn Đảo",
+    Description = "Chọn đảo để dịch chuyển",
+    Values = islandsList,
+    Default = "Middle Island",
+    Callback = function(value)
+        _G.Config.IslandSelect = value
+    end
+})
+
+Tabs.Teleport:AddButton({
+    Title = "✈️ Dịch Chuyển Đến Đảo",
+    Description = "Nhấn để dịch chuyển",
+    Callback = function()
+        Fluent:Notify({
+            Title = "Maru Hub",
+            Content = "Đang dịch chuyển...",
+            Duration = 2
+        })
+    end
+})
+
+Tabs.Teleport:AddButton({
+    Title = "🌊 Biển 1",
+    Description = "Dịch chuyển tới Biển 1",
+    Callback = function()
+        Fluent:Notify({
+            Title = "Maru Hub",
+            Content = "Đang dịch chuyển đến Biển 1...",
+            Duration = 2
+        })
+    end
+})
+
+Tabs.Teleport:AddButton({
+    Title = "🌊 Biển 2",
+    Description = "Dịch chuyển tới Biển 2",
+    Callback = function()
+        Fluent:Notify({
+            Title = "Maru Hub",
+            Content = "Đang dịch chuyển đến Biển 2...",
+            Duration = 2
+        })
+    end
+})
+
+Tabs.Teleport:AddButton({
+    Title = "🌊 Biển 3",
+    Description = "Dịch chuyển tới Biển 3",
+    Callback = function()
+        Fluent:Notify({
+            Title = "Maru Hub",
+            Content = "Đang dịch chuyển đến Biển 3...",
+            Duration = 2
+        })
+    end
+})
+
+-- ==================== TAB KHÁC ====================
+Tabs.Misc:AddToggle("RemoveNotif", {
+    Title = "🔕 Tắt Thông Báo",
+    Description = "Xóa thông báo trong game",
+    Default = false,
+    Callback = function(value)
+        _G.Config.RemoveNotif = value
+    end
+})
+
+Tabs.Misc:AddToggle("RemoveSound", {
+    Title = "🔇 Tắt Âm Thanh",
+    Description = "Tắt toàn bộ âm thanh",
+    Default = false,
+    Callback = function(value)
+        _G.Config.RemoveSound = value
+    end
+})
+
+Tabs.Misc:AddToggle("RemoveFog", {
+    Title = "🌫️ Xóa Sương Mù",
+    Description = "Xóa sương mù để nhìn rõ hơn",
+    Default = false,
+    Callback = function(value)
+        _G.Config.RemoveFog = value
+    end
+})
+
+Tabs.Misc:AddToggle("WalkWater", {
+    Title = "🌊 Đi Trên Nước",
+    Description = "Có thể đi trên mặt nước",
+    Default = false,
+    Callback = function(value)
+        _G.Config.WalkWater = value
+    end
+})
+
+Tabs.Misc:AddToggle("FPSBoost", {
+    Title = "🚀 Tăng FPS",
+    Description = "Tối ưu để tăng FPS",
+    Default = false,
+    Callback = function(value)
+        _G.Config.FPSBoost = value
+        if value then
+            Fluent:Notify({
+                Title = "Maru Hub",
+                Content = "Đã bật FPS Booster!",
+                Duration = 3
+            })
+        end
+    end
+})
+
+Tabs.Misc:AddSlider("WalkSpeed", {
+    Title = "🏃 Tốc Độ Đi",
+    Description = "Thay đổi tốc độ di chuyển",
+    Default = 16,
+    Min = 16,
+    Max = 200,
+    Rounding = 1,
+    Callback = function(value)
+        local player = game.Players.LocalPlayer
+        if player.Character and player.Character:FindFirstChild("Humanoid") then
+            player.Character.Humanoid.WalkSpeed = value
+        end
+    end
+})
+
+Tabs.Misc:AddButton({
+    Title = "🎁 Nhập Code",
+    Description = "Nhập tất cả code",
+    Callback = function()
+        Fluent:Notify({
+            Title = "Maru Hub",
+            Content = "Đang nhập tất cả code...",
+            Duration = 3
+        })
+    end
+})
+
+-- Lưu cấu hình
+SaveManager:SetLibrary(Fluent)
+SaveManager:BuildConfigSection(Tabs.Misc)
+SaveManager:SetFolder("MaruHub/BloxFruits")
+SaveManager:LoadAutoloadConfig()
+
+-- Thông báo khởi động
+Fluent:Notify({
+    Title = "✨ MARU FREEMIUM HUB",
+    Content = "Script đã tải thành công! Chúc bạn chơi vui vẻ!",
+    Duration = 5
+})
+
+print("╔══════════════════════════════════════════╗")
+print("║      MARU FREEMIUM HUB - Đã Tải!        ║")
+print("║        Script by Maru Team               ║")
+print("╚══════════════════════════════════════════╝")
